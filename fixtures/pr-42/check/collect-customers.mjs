@@ -53,6 +53,7 @@ const exact =
 const pass = exact && !duplicate && thrown == null;
 
 const result = {
+  checkId: "collect-customers",
   assertionId: "customer-ids-1-through-100",
   assertion: "returned IDs exactly 1 through 100, no skips or duplicates",
   expectedCount,

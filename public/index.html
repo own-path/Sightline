@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sightline</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+        <path d="M1.5 8h13M8 2.5v11" fill="none" stroke="currentColor" stroke-width="1.4"></path>
+        <circle cx="8" cy="8" r="1.6" fill="currentColor"></circle>
+      </svg>
+      <span class="name">Sightline</span>
+      <span class="chip">Local review</span>
+    </div>
+    <p class="context" id="context"></p>
+    <div class="actions">
+      <p class="run-reason" id="run-reason"></p>
+      <button type="button" class="run" id="run" disabled>Run checks</button>
+    </div>
+  </header>
+  <div class="workspace">
+    <aside class="rail" aria-label="Pull requests">
+      <div class="rail-head">
+        <h1>Pull requests</h1>
+        <span id="pr-count">3</span>
+      </div>
+      <div class="rail-list" id="rail"></div>
+    </aside>
+    <main class="center" id="center"></main>
+    <aside class="inspector" id="inspector" aria-live="polite"></aside>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>
