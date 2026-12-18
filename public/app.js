@@ -107,9 +107,9 @@ function select(h,jump){
     const guide=pr.guides?.find(a=>a.hunkId===h.id)
     inspector.append(section('Reviewer question'),el('p','question',guide?.reviewerQuestion||local[2]))
     if(guide)inspector.append(el('p','',guide.whyReview))
-    inspector.append(el('small','',guide?'OpenRouter · Free':'Local explanation'))
+    inspector.append(el('small','',guide?.model || 'Local explanation'))
     if(result && !pr.busy && result.base){
-      const ask=button('ask',explain,pr.explaining?'Explaining…':'Explain with OpenRouter · Free')
+      const ask=button('ask',explain,pr.explaining?'Explaining…':'Explain changes')
       ask.disabled=!!pr.explaining
       ask.id='explain'
       inspector.querySelector('.status').after(ask)
@@ -162,7 +162,7 @@ async function explain(){
     const response=await api('explain',p.id)
     p.guides=Array.isArray(response)?response:[]
     if(response.missingKey)p.message='Add OPENROUTER_API_KEY to .env, save, then try again. Local explanation shown.'
-    else if(p.guides.length)p.message='OpenRouter reviewed '+p.guides.length+' of '+p.hunks.length+' areas. See reviewer questions below.'
+    else if(p.guides.length)p.message=p.guides[0].model+' reviewed '+p.guides.length+' of '+p.hunks.length+' areas. See reviewer questions below.'
   }catch{p.guides=[]}
   if(!p.guides.length && !p.message)p.message='Free model unavailable. Showing local explanation.'
   p.explaining=false;if(pr===p)render()

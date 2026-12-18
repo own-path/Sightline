@@ -74,13 +74,15 @@ test('configured requests are bounded and failures fall back locally', async () 
       const body = JSON.parse(options.body);
       assert.equal(body.model, 'openrouter/free');
       assert.equal(body.models, undefined);
-      return Response.json({choices:[{message:{content:JSON.stringify({areas:[completion]})}}]});
+      return Response.json({model:'vendor/actual:free', choices:[{message:{content:JSON.stringify({areas:[{...completion,model:"fake"}]})}}]});
     };
-    assert.deepEqual(await module.explain(hunks,result),[completion]);
+    assert.deepEqual(await module.explain(hunks,result),[{...completion,model:'vendor/actual:free'}]);
     assert.equal(calls, 1);
     globalThis.fetch = async () => { calls++; return new Response('',{status:429}) };
     assert.deepEqual(await module.explain(hunks,result),[]);
     assert.equal(calls, 2);
+    globalThis.fetch = async () => Response.json({choices:[{message:{content:JSON.stringify({areas:[completion]})}}]});
+    assert.deepEqual(await module.explain(hunks,result), []);
     globalThis.fetch = async () => new Response('x'.repeat(40000));
     assert.deepEqual(await module.explain(hunks, result), []);
     globalThis.fetch = async () => { throw new Error('offline'); };

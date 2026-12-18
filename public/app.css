@@ -118,3 +118,4 @@ aside{scroll-margin-top:48px}
 @media(max-width:800px){#reset{min-height:40px}}
 @media(max-width:510px){.brand small{display:none}header{padding:0 10px}}
 @media(max-width:370px){#reset span{display:none}#reset{width:40px;justify-content:center}#run{padding-inline:8px}}
+aside small{overflow-wrap:anywhere}

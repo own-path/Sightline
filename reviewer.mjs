@@ -153,7 +153,11 @@ export async function explain(hunks, result) {
     const envelope = JSON.parse(await readBounded(response));
     const content = envelope?.choices?.[0]?.message?.content;
     if (typeof content !== 'string') return [];
-    return sanitizeAreas(JSON.parse(content), selected, result);
+    // Only the provider envelope can identify the model that served this call.
+    const model = envelope.model;
+    if (typeof model !== 'string' || model === 'openrouter/free' ||
+        !/^[a-zA-Z0-9._:/-]{1,180}$/.test(model)) return [];
+    return sanitizeAreas(JSON.parse(content), selected, result).map(area => ({ ...area, model }));
   } catch {
     return [];
   }
