@@ -24,7 +24,7 @@ function queue() {
   ]
 }
 const files = {'/':['index.html','text/html'],'/app.css':['app.css','text/css'],'/app.js':['app.js','text/javascript']}
-let latest, running, explaining
+const states = new Map(queue().map(pr=>[pr.id,{}]))
 createServer(async (req,res)=>{
   const route = req.url
   res.setHeader('Cache-Control','no-store')
@@ -45,17 +45,18 @@ createServer(async (req,res)=>{
     for await(const chunk of req){body+=chunk;if(body.length>128)return json({},413)}
     let data
     try {data=JSON.parse(body)} catch {return json({},400)}
-    if(data?.id!==42 || Object.keys(data).length!==1) return json({error:'Only PR #42 has a bundled check.'},400)
+    const state=states.get(data?.id)
+    if(!state || Object.keys(data).length!==1) return json({error:'Unknown fixture'},400)
     if(route==='/api/check'){
       const {runCheck}=await import('./check.mjs')
-      running ??= runCheck().then(result=>latest=result).finally(()=>running=null)
-      return json(await running)
+      state.running ??= runCheck(data.id).then(result=>state.latest=result).finally(()=>state.running=null)
+      return json(await state.running)
     }
-    if(!latest || running || explaining) return json({},409)
-    explaining=true
+    if(!state.latest || state.running || state.explaining) return json({},409)
+    state.explaining=true
     try {
       if(!agentConfig()) return json({missingKey:true})
-      return json(await explain(queue()[0].hunks,latest))
-    } finally {explaining=false}
+      return json(await explain(queue().find(p=>p.id===data.id).hunks,state.latest))
+    } finally {state.explaining=false}
   }catch(error){console.error(error.code ?? error.name); json({error:'Could not load the local fixture.'},500)}
 }).listen(3000,'localhost',()=>console.log('Sightline · http://localhost:3000'))

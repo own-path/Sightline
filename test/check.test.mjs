@@ -38,3 +38,11 @@ test('pagination snapshots differ only in the offset update', async () => {
   const head = await readFile(new URL('../fixtures/head/src/batch.mjs', import.meta.url), 'utf8');
   assert.equal(base.replace('offset += page.length;', 'offset += pageSize * 2;'), head);
 });
+
+test('independent checks compare retry wording and legacy export compatibility', async () => {
+  const [docs, columns] = await Promise.all([runCheck(41),runCheck(40)])
+  assert.deepEqual([docs.verdict,docs.base.value,docs.head.value],['pass','3','3'])
+  assert.deepEqual([columns.verdict,columns.base.value,columns.head.value],['verified','full_name','customer_name'])
+  assert.equal(columns.head.exitCode,1)
+  await assert.rejects(runCheck(99),/Unknown fixture/)
+})

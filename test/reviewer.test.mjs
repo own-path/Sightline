@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sanitizeAreas } from '../reviewer.mjs';
 
-const hunks = [{ id: 'pagination' }, { id: 'completion-log' }, { id: 'docs' }];
+const hunks = [{ id: 'pagination' }, { id: 'completion-log' }, { id: 'docs' }, { id: 'retry' }];
 const result = {
   checkId: 'check-1', verdict: 'verified', assertion: 'All customer IDs appear exactly once',
   base: { offsets: [0, 50, 100], revision: 'base', assertionId: 'customer-ids', exitCode: 0, status: 'pass' },
@@ -99,3 +99,12 @@ test('configured requests are bounded and failures fall back locally', async () 
     globalThis.fetch = priorFetch;
   }
 });
+
+test('retry guidance distinguishes a failed request from a failed check', () => {
+  const area = {hunkId:'retry',whyReview:'The retry limit for a failed request stays the same.',
+    suggestion:'Exercise the final retry and inspect the error.',reviewerQuestion:'When does the client stop retrying?',evidenceIds:[]}
+  const validate = whyReview => sanitizeAreas({areas:[{...area,whyReview}]},hunks,result)
+  assert.deepEqual(validate(area.whyReview),[area])
+  assert.deepEqual(validate('The retry check failed.'),[])
+  assert.deepEqual(validate('The new retry limit conflicts with the old one.'),[])
+})

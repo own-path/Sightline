@@ -25,6 +25,8 @@ const section=s=>el('h2','',s)
 const locationOf=h=>h.path+':'+h.line
 const labels={verified:'Verified regression','both-fail':'Fails on base too',pass:'No regression found by this check',inconclusive:'Inconclusive'}
 const details={
+  retry:['Documented retry limit','The new wording adds what happens after retries run out.','Does the client stop and report an error after exhausting retries?'],
+  export:['Export header compatibility','The second column changes from full_name to customer_name.','Which readers still expect full_name?'],
   pagination:['Pagination offset changed','The collector now advances by twice the page size instead of the number of rows returned.','Does the next request start immediately after the last collected row?'],
   'completion-log':['Does the job announce success too early?','The caller logs success as soon as the collector returns.','Can this path report success after an incomplete sync?'],
   docs:['Schedule copy','Only the schedule sentence changed. It doesn’t affect how the collector advances through pages.','Does the documented time match the job schedule?']
@@ -40,6 +42,10 @@ let pr=prs[0]
 const run=$('#run'), inspector=$('aside'), main=$('main')
 function info(p,h){
   const verdict=p.result?.verdict
+  if(h.id==='retry'||h.id==='export')return [
+    verdict==='verified'?'Legacy header no longer matches':details[h.id][0],
+    p.busy?'Checking…':labels[verdict]||'Not checked',
+    verdict==='verified'?'fail':verdict==='pass'?'pass':'muted']
   if(h.id==='pagination')return [verdict==='verified'?'Pagination skips the second page':details[h.id][0],p.busy?'Checking…':labels[verdict]||'Check first',verdict==='verified'?'fail':verdict==='pass'?'pass':'attention']
   if(h.id==='completion-log')return [details[h.id][0],'Needs human review','attention']
   return [details[h.id]?.[0]||p.title,'Not checked','muted']
@@ -49,13 +55,10 @@ function button(cls,action,...children){
 }
 function render(){
   const active=document.activeElement.id
-  const isSample=pr.id!==42
-  const disabledReason='No bundled check for this PR.'
-  run.disabled=isSample||!!pr.busy||!!pr.explaining
-  run.title=isSample?disabledReason:''
+  run.disabled=!!pr.busy||!!pr.explaining
   run.replaceChildren(icon('play'),pr.busy?'Checking…':pr.result?'Re-run checks':'Run checks')
   $('#context').replaceChildren(icon('branch'),pr.repo,span('/'),span(pr.branch,'mono'))
-  $('nav').replaceChildren(row(section('Pull requests'),span(String(prs.length),'count')),...prs.map(p=>{
+  $('nav').replaceChildren(row(section('Pull requests'),span(String(prs.length),'count')),...[...prs].sort((a,b)=>Number(b.result?.verdict==='verified')-Number(a.result?.verdict==='verified')).map(p=>{
     const [_,status,color]=info(p,p.hunks[0])
     const b=button('pr',()=>{pr=p;render();main.scrollTop=inspector.scrollTop=0},
       row(icon('pr'),span('#'+p.id,'mono'),span(p.repo)),el('strong','',p.title),span(status,'status '+color))
@@ -84,8 +87,8 @@ function render(){
     }
     files.append(el('section','file',file,code))
   }
-  main.replaceChildren(el('h1','',pr.title,span(' #'+pr.id)),row(icon('branch'),span('main','mono'),'←',span(pr.branch,'mono'),span('·'),pr.hunks.length+(isSample?' file changed':' files changed')),
-    ...(isSample?[el('p','empty','No checks run for this sample. ',disabledReason)]:[section('Review areas'),areas]),
+  main.replaceChildren(el('h1','',pr.title,span(' #'+pr.id)),row(icon('branch'),span('main','mono'),'←',span(pr.branch,'mono'),span('·'),pr.hunks.length+(pr.hunks.length===1?' file changed':' files changed')),
+    section('Review areas'),areas,
     row(section('Unified diff'),span('+'+pr.hunks.length,'added mono'),span('−'+pr.hunks.length,'removed mono'),button('jump',()=>inspector.scrollIntoView(),'View evidence ↓')),files)
   select(pr.selected||pr.hunks[0],false)
   if(active)document.getElementById(active)?.focus({preventScroll:true})
@@ -104,11 +107,11 @@ function select(h,jump){
     const guide=pr.guides?.find(a=>a.hunkId===h.id)
     if(guide){
       inspector.append(section('Agent analysis'),el('small','',guide.model),el('p','',guide.whyReview),
-        section(h.id==='pagination'?'Suggested fix':'Suggested follow-up'),el('p','notice',guide.suggestion))
+        section(h===pr.hunks[0] && result?.verdict==='verified'?'Suggested fix':'Suggested follow-up'),el('p','notice',guide.suggestion))
     }else inspector.append(section('What changed'),el('p','',local[1]))
     inspector.append(section('Evidence'))
-    if(h.id==='pagination' && result && !pr.busy) evidence(result)
-    else inspector.append(el('p','notice',h.id==='pagination'?(pr.busy?'Comparing base and head…':'Not run · Run checks to compare base and head.'):h.id==='docs'?'Schedule accuracy hasn’t been checked.':'Not covered by the collector check'))
+    if(h===pr.hunks[0] && result && !pr.busy) evidence(result)
+    else inspector.append(el('p','notice',h===pr.hunks[0]?(pr.busy?'Comparing base and head…':'Not run · Run checks to compare base and head.'):h.id==='docs'?'Schedule accuracy hasn’t been checked.':'Not covered by the collector check'))
     inspector.append(section('Reviewer question'),el('p','question',guide?.reviewerQuestion||local[2]))
     if(!guide)inspector.append(el('small','','Local explanation'))
     if(result && !pr.busy && result.base){
@@ -118,7 +121,7 @@ function select(h,jump){
       inspector.querySelector('.status').after(ask)
       if(pr.message)ask.after(el('p','agent-message',pr.message))
     }
-  }else inspector.append(el('p','empty','No checks run for this sample.'))
+  }
   if(jump){
     inspector.scrollTop=0
     $('#'+h.id).scrollIntoView({block:'nearest',inline:'nearest'})
@@ -131,7 +134,7 @@ function evidence(r){
   const raw=el('details','',el('summary','', 'Raw output'))
   for(const [key,obs] of [['BASE',base],['HEAD',head]]){
     if(!obs)continue
-    inspector.append(el('div','result mono',key,span(obs.status.toUpperCase(),obs.status),span(obs.count==null?'—':obs.count+'/'+obs.expected)))
+    inspector.append(el('div','result mono',key,span(obs.status.toUpperCase(),obs.status),span(obs.value!=null ? obs.value+(r.hunkId==='retry'?' retries':'') : obs.count==null?'—':obs.count+'/'+obs.expected)))
     if(obs.error)inspector.append(el('p','',obs.error))
     raw.append(el('pre','',key+' · exit '+obs.exitCode+'\n'+obs.stdout+'\n'+obs.stderr))
   }
@@ -157,7 +160,7 @@ run.onclick=async()=>{
   p.busy=true;p.guides=[];p.message=null;render()
   try{p.result=await api('check',p.id)}
   catch{p.result={verdict:'inconclusive',reason:'The local check request failed. Re-run checks to retry.',checkId:'',assertion:''}}
-  finally{p.busy=false;if(pr===p){render();$('[role=status]').textContent=labels[p.result.verdict]}}
+  finally{p.busy=false;if(prs.includes(p))render();if(pr===p){$('[role=status]').textContent=labels[p.result.verdict]}}
 }
 async function explain(){
   const p=pr;p.explaining=true;p.message=null;render();inspector.scrollTop=0
