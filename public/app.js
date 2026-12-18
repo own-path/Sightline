@@ -87,6 +87,7 @@ async function runChecks() {
     const body = await response.json();
     if (state.tokens[prId] !== token) return;
     if (!response.ok) throw new Error(body.error || "The check failed.");
+    state.running.delete(prId);
     await refresh(prId, token);
   } catch (error) {
     if (state.tokens[prId] !== token) return;
