@@ -5,15 +5,15 @@ import { sanitizeAreas } from '../reviewer.mjs';
 const hunks = [{ id: 'pagination' }, { id: 'completion-log' }, { id: 'docs' }];
 const result = {
   checkId: 'check-1', verdict: 'verified', assertion: 'All customer IDs appear exactly once',
-  base: { revision: 'base', assertionId: 'customer-ids', exitCode: 0, status: 'pass' },
-  head: { revision: 'head', assertionId: 'customer-ids', exitCode: 1, status: 'fail' }
+  base: { offsets: [0, 50, 100], revision: 'base', assertionId: 'customer-ids', exitCode: 0, status: 'pass' },
+  head: { offsets: [0, 100], revision: 'head', assertionId: 'customer-ids', exitCode: 1, status: 'fail' }
 };
 const pagination = {
-  hunkId: 'pagination', whyReview: 'Inspect how the next page offset is calculated.',
+  hunkId: 'pagination', whyReview: 'The double increment skips a page of customers.', suggestion: 'Advance the offset by page.length instead.',
   reviewerQuestion: 'Does the next offset preserve every page of customers?', evidenceIds: ['check-1']
 };
 const completion = {
-  hunkId: 'completion-log', whyReview: 'The completion message follows the collector call.',
+  hunkId: 'completion-log', suggestion: 'Simulate a partial sync and inspect the log.', whyReview: 'The completion message follows the collector call.',
   reviewerQuestion: 'Can this path report success after an incomplete sync?', evidenceIds: []
 };
 
@@ -25,6 +25,9 @@ test('accepts reviewed guidance and strips extra model fields', () => {
 test('rejects unknown IDs, unrelated evidence and unsupported claims', () => {
   const areas = [
     { ...pagination, hunkId: 'other' },
+    { ...completion, suggestion: 'The test confirmed the caller logs success.' },
+    { ...pagination, suggestion: '' },
+    { ...pagination, whyReview: 'The offset skips the second half of each page.' },
     { ...pagination, evidenceIds: ['made-up'] },
     { ...completion, evidenceIds: ['check-1'] },
     { ...pagination, whyReview: 'The check proved every path is broken.' },

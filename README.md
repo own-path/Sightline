@@ -12,7 +12,7 @@ Run `node server.mjs` with Node 20+ and open http://localhost:3000. No installat
 
 Set `OPENROUTER_API_KEY` in the ignored local `.env` file. If needed, copy `.env.example` to `.env` first. The agent uses [OpenRouter’s free models router](https://openrouter.ai/openrouter/free) exclusively. It ignores model overrides and direct xAI credentials. Key edits take effect on the next click.
 
-Run checks on #42, then click **Explain changes** in the inspector. Accepted guidance shows the model ID returned for that request. Each click with credentials sends the synthetic diffs, guidance options and structured observations to the configured provider once. If free models are busy, the app falls back to local guidance. The model chooses scoped guidance and writes questions. The server filters hunk IDs, evidence references and text. Rejected or unavailable guidance uses **Local explanation**. No model output can change verdicts or execute code.
+Run checks on #42, then click **Explain changes** in the inspector. Accepted guidance shows the model ID returned for that request. Each click with credentials sends the synthetic diffs and structured observations to the configured provider once. If free models are busy, the app falls back to local guidance. The model writes an explanation, suggested fix or follow-up, and reviewer question for each change. The server filters hunk IDs, evidence references and text. Rejected or unavailable guidance uses **Local explanation**. No model output can change verdicts or execute code.
 
 ## What runs
 

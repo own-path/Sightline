@@ -101,13 +101,16 @@ function select(h,jump){
   inspector.replaceChildren(row(icon('target'),section('Evidence inspector')),el('h3','',title),el('div','mono path',locationOf(h)),span(h.id==='docs'?'Lower priority · '+status:status,'status '+color))
   const local=details[h.id], result=pr.result
   if(local){
-    inspector.append(section('What changed'),el('p','',local[1]),section('Evidence'))
+    const guide=pr.guides?.find(a=>a.hunkId===h.id)
+    if(guide){
+      inspector.append(section('Agent analysis'),el('small','',guide.model),el('p','',guide.whyReview),
+        section(h.id==='pagination'?'Suggested fix':'Suggested follow-up'),el('p','notice',guide.suggestion))
+    }else inspector.append(section('What changed'),el('p','',local[1]))
+    inspector.append(section('Evidence'))
     if(h.id==='pagination' && result && !pr.busy) evidence(result)
     else inspector.append(el('p','notice',h.id==='pagination'?(pr.busy?'Comparing base and head…':'Not run · Run checks to compare base and head.'):h.id==='docs'?'Schedule accuracy hasn’t been checked.':'Not covered by the collector check'))
-    const guide=pr.guides?.find(a=>a.hunkId===h.id)
     inspector.append(section('Reviewer question'),el('p','question',guide?.reviewerQuestion||local[2]))
-    if(guide)inspector.append(el('p','',guide.whyReview))
-    inspector.append(el('small','',guide?.model || 'Local explanation'))
+    if(!guide)inspector.append(el('small','','Local explanation'))
     if(result && !pr.busy && result.base){
       const ask=button('ask',explain,pr.explaining?'Explaining…':'Explain changes')
       ask.disabled=!!pr.explaining
@@ -157,12 +160,12 @@ run.onclick=async()=>{
   finally{p.busy=false;if(pr===p){render();$('[role=status]').textContent=labels[p.result.verdict]}}
 }
 async function explain(){
-  const p=pr;p.explaining=true;p.message=null;render()
+  const p=pr;p.explaining=true;p.message=null;render();inspector.scrollTop=0
   try{
     const response=await api('explain',p.id)
     p.guides=Array.isArray(response)?response:[]
     if(response.missingKey)p.message='Add OPENROUTER_API_KEY to .env, save, then try again. Local explanation shown.'
-    else if(p.guides.length)p.message=p.guides[0].model+' reviewed '+p.guides.length+' of '+p.hunks.length+' areas. See reviewer questions below.'
+    else if(p.guides.length)p.message=null
   }catch{p.guides=[]}
   if(!p.guides.length && !p.message)p.message='Free model unavailable. Showing local explanation.'
   p.explaining=false;if(pr===p)render()
