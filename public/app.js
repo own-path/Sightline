@@ -34,7 +34,8 @@ async function api(path,id) {
   if(!response.ok)throw Error('Request failed')
   return response.json()
 }
-const {prs}=await api('prs')
+const {prs:fixtures}=await api('prs')
+let prs=structuredClone(fixtures)
 let pr=prs[0]
 const run=$('#run'), inspector=$('aside'), main=$('main')
 function info(p,h){
@@ -138,6 +139,15 @@ function evidence(r){
     if(o.firstMissing!=null)inspector.append(row('First missing ID',span(String(o.firstMissing),'mono fail')))
   }
   inspector.append(raw)
+}
+$('#reset').onclick=()=>{
+  // Pending requests retain their old PR objects and cannot update this presentation.
+  prs=structuredClone(fixtures)
+  pr=prs[0]
+  render()
+  for(const pane of [window,$('nav'),main,inspector]) pane.scrollTo(0,0)
+  run.focus({preventScroll:true})
+  $('[role=status]').textContent='Demo reset. PR 42 ready to check.'
 }
 run.onclick=async()=>{
   const p=pr
