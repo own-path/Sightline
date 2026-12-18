@@ -1,1 +1,21 @@
 # Sightline
+
+Know where to look first.
+
+Run `node server.mjs` with Node 20+ and open http://localhost:3000. No installation is required. Run `node --test` for the subprocess and offline model tests.
+
+## 30-second demo
+
+“Which change deserves my attention first? This PR promises a faster nightly sync. I’ll run the same check on both versions. Base returns all 100 customers. Head returns 50. The first missing ID is 51. Click pagination and look at line 8. The offset jumps two pages. Now open the completion log. The test never ran this caller. Could it announce success after an incomplete sync? That’s the question I’d take back to the author.”
+
+## Reviewer agent
+
+Set `OPENROUTER_API_KEY` in the ignored local `.env` file. If needed, copy `.env.example` to `.env` first. The agent uses [OpenRouter’s free models router](https://openrouter.ai/openrouter/free) exclusively. It ignores model overrides and direct xAI credentials. Key edits take effect on the next click.
+
+Run checks on #42, then click **Explain with OpenRouter · Free** in the inspector. Each click with credentials sends the synthetic diffs, guidance options and structured observations to the configured provider once. If free models are busy, the app falls back to local guidance. The model chooses scoped guidance and writes questions. The server filters hunk IDs, evidence references and text. Rejected or unavailable guidance uses **Local explanation**. No model output can change verdicts or execute code.
+
+## What runs
+
+The three PRs are samples. Only #42 runs code. Two bounded Node processes run the same ID assertion against local snapshots. Base advances by the number of rows returned. Head intentionally advances by twice the page size. The caller and schedule are outside the assertion. There is no GitHub ingestion, comment posting or merge action.
+
+Checks for #42 share one in-flight comparison. The browser keeps results and selection per PR until reload. Re-running clears previous guidance. The server keeps only the last completed comparison for explanations. Restarting clears it, so run checks again after a restart.
